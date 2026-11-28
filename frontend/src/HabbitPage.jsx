@@ -13,9 +13,11 @@ export default function HabbitPage(){
     }
     const addLink = async ()=>{
         try{
+            console.log(link);
             const response = await fetch(`${backendURL}/sharedhabbits`,{
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify({ url:link, userId:1, habbitId:habbitId })
             });//which is inserted->full
             if(!response.ok){
@@ -35,6 +37,7 @@ export default function HabbitPage(){
                 console.log("1st");
                 const response = await fetch(`${backendURL}/sharedhabbits/${habbitId}`,{
                     method: "GET",
+                    credentials: "include",
                     headers : { 'Content-Type': 'application/json'},
                 });
                 if(!response.ok){
@@ -62,6 +65,7 @@ export default function HabbitPage(){
                     width="400"
                     loading="lazy">
                     </iframe>
+                    <br />
                 </Fragment>))
             }
             <input style={inputStyle} type="text" value={link} onChange={linkChange}/>

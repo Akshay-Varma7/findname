@@ -9,31 +9,52 @@ import cookieParser from "cookie-parser";
 const secret = "123";
 const app = express();
 
-app.use(cors());//defn which runs
+app.use(cors({
+    origin: 'http://localhost:5173',//matching res->origin which was this 
+    credentials: true //allows cookies/session headers
+}));//defn which runs
 app.use(express.json());
 app.use(cookieParser());
 
 //write a func for auth and use in app.use 
 
-app.post("/signup",async (req,res)=>{
+function authMW(req,res,next){
+    let payload;//const must be initialized
+    try{
+        const { token } = req.cookies;
+        if(!token){
+            return res.json({message: "UnAuthorized"});
+        }
+        payload = jwt.verify(token,secret);//yes(in req.decoded) or no
+    }catch(e){
+        //e.message->jwt malformed
+        return res.json({message: "invalid token"});
+    }
+    req.decoded = payload;//change 
+    next();
+}
+//signin/signup = as no me shld keep {userData: }->uniformity//no need to ask /me again
+app.post("/signup",async (req,res)=>{//shld do ->keep + jwt
     try{
         const { name , email , password } = req.body;
         //hash pswd 
         const hashPassword = await b.hash(password,10);
 
-        await db.orm.public.User.create({
+        const userExist = await db.orm.public.User.create({//newly created
             name: name,
             email: email,
             password: hashPassword
         })
-        //some token giving logic -> same as signin
-        res.send("succesfully signed up!");
+        const payload = { id: userExist.id, name: userExist.name, email: userExist.email };
+        const token = jwt.sign(payload,secret,{ expiresIn: '24h' });;
+        res.cookie("token",token,{ maxAge: 24*60*60*1000 });
+        res.json({userData: payload});
         return
     }catch(e){
         console.log(e.message);
     }
 });
-app.get("/signin",async (req,res)=>{
+app.post("/signin",async (req,res)=>{//shld do ->check + jwt
     try{
         const { email , password } = req.body;
         const userExist = await db.orm.public.User.where({email:email}).first();//not [] and fast + only one
@@ -43,7 +64,7 @@ app.get("/signin",async (req,res)=>{
                 const payload = { id: userExist.id, name: userExist.name, email: userExist.email };
                 const token = jwt.sign(payload,secret,{ expiresIn: '24h' });;
                 res.cookie("token",token,{ maxAge: 24*60*60*1000 });
-                res.send(token);
+                res.json({userData: payload});
             }else{
                 res.send("invalid password !");
             }
@@ -56,6 +77,11 @@ app.get("/signin",async (req,res)=>{
     return
 });
 
+//authenticated;
+app.use(authMW);
+app.get("/me",(req,res)=>{
+    res.json({ userData: req.decoded});
+})
 app.post("/habbit",async (req,res)=>{
     try{
         const { name } = req.body;//need req {name: }
@@ -92,7 +118,7 @@ app.post("/sharedhabbits",async (req,res)=>{
     }catch(e){
         console.log(e.message);//not .getMessage()
     }
-})
+});
 app.get("/sharedhabbits/:habbitId",async (req,res)=>{
     try{
         const { habbitId } = req.params;

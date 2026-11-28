@@ -1,38 +1,54 @@
 import './App.css'
-import { BrowserRouter , Routes , Route } from "react-router-dom";
-import { useState } from "react";
-import { Context } from "./Context.jsx";
-import HabbitLayout from './HabbitLayout.jsx';
+import { Routes , Route, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useMainContext } from "./Context.jsx";
+import { backendURL } from './backend.jsx';
 import Signup from "./Signup.jsx";
+import Signin from './Signin.jsx';
+import ProtectedRoute from './ProtectedRoute.jsx';
+import HabbitLayout from './HabbitLayout.jsx';
 import HabbitPage from './HabbitPage.jsx';
 
 function App() {
   console.log("!st");//yes and twice
+  const navigate = useNavigate();
   //
-  const [habbits,setHabbits] = useState([]);
-  const [habbit,setHabbit] = useState(null);
-  //to display sharedHabbits
-  const [sharedHabbits,setSharedHabbits] = useState([]);
-  const [currHabbit,setCurrHabbit] = useState(null);
-
-  const value = {
-    habbits,setHabbits,
-    habbit,setHabbit,
-    sharedHabbits,setSharedHabbits,
-    currHabbit,setCurrHabbit
-  }
+  const { setUser } = useMainContext();
+  
+  useEffect(()=>{
+    async function checkUser(){//for ProtectedRoute only 
+      try{
+        const response = await fetch(`${backendURL}/me`,{
+          method: "GET",
+          credentials: "include"
+          //no headers manually -> as no content no need Content-Type
+        })
+        if(!response.ok){//no token + wrong token -> 400
+          setUser(null);
+          navigate("/signin");
+        }else{
+          const { userData } = await response.json();
+          setUser(userData);
+          navigate("/");
+        }
+      }catch(e){
+        console.log(e.message);
+      }
+    }
+    checkUser();
+  },[]);
 
   return (
-    <BrowserRouter>
-      <Context.Provider value={value}>
-        <Routes>
+      <Routes>
+        <Route path="/signup" element={<Signup/>} />
+        <Route path="/signin" element={<Signin/>} />
+
+        <Route element={<ProtectedRoute/>}>
           <Route path="/" element={<HabbitLayout/>} >
             <Route path="/:habbitId" element={<HabbitPage/>} />
           </Route>
-          <Route path="/signup" element={<Signup/>} />
-        </Routes>
-      </Context.Provider>
-    </BrowserRouter>
+        </Route>
+      </Routes>
   )
 }
 

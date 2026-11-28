@@ -4,7 +4,7 @@ import { useMainContext } from "./Context";
 import { backendURL } from "./backend.jsx";
 
 export default function HabbitLayout(){
-    const { habbit , setHabbit , habbits , setHabbits , currHabbit , setCurrHabbit } = useMainContext();
+    const { habbits , setHabbits , setCurrHabbit } = useMainContext();
     //local state->see are currHabbit and habbit intended for same purpose if so delete habbit
     const [newHabbit,setNewHabbit] = useState("");
 
@@ -16,6 +16,7 @@ export default function HabbitLayout(){
             const response = await fetch(`${backendURL}/habbit`,{//from res.json -> application/json
                 method: "POST",
                 headers : { 'Content-Type': 'application/json'},
+                credentials: "include",
                 body : JSON.stringify({ 'name' : newHabbit })//if not address key
             });
             if(!response.ok){
@@ -36,12 +37,12 @@ export default function HabbitLayout(){
             try{
                 const response = await fetch(`${backendURL}/habbits`,{//not mandatory
                     method: "GET",
+                    credentials: "include",
                     headers : { 'Content-Type': 'application/json'}//no body as of now
                 });
                 if(!response.ok){
                     throw new Error("what is the error?");//throw needed
                 }
-
                 const fResponse = await response.json();//from bytes?
                 setHabbits(fResponse);//initial so no need [...,] | new array not .append
                 console.log(fResponse);//
@@ -51,7 +52,7 @@ export default function HabbitLayout(){
         }
         getHabbits();
     },[]);//as one no []
-
+        console.log("WHAT IS HABBITS RIGHT NOW? ->", habbits, typeof habbits)
     return(
         <div>  
             <aside>
@@ -68,6 +69,7 @@ export default function HabbitLayout(){
                             <br />
                         </Fragment>))
                     }
+                    <hr />
                 </nav>
             </aside>
             <main>
