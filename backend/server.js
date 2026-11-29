@@ -10,7 +10,7 @@ const secret = "123";
 const app = express();
 
 app.use(cors({
-    origin: 'http://localhost:5173',//matching res->origin which was this 
+    origin: "https://dreams-gonna-vancouver-verbal.trycloudflare.com",//matching res->origin which was this 
     credentials: true //allows cookies/session headers
 }));//defn which runs
 app.use(express.json());
@@ -47,7 +47,12 @@ app.post("/signup",async (req,res)=>{//shld do ->keep + jwt
         })
         const payload = { id: userExist.id, name: userExist.name, email: userExist.email };
         const token = jwt.sign(payload,secret,{ expiresIn: '24h' });;
-        res.cookie("token",token,{ maxAge: 24*60*60*1000 });
+        res.cookie("token",token,{ 
+            maxAge: 24*60*60*1000,
+            httpOnly: true,
+            secure: true,       // Required by browsers when sameSite is "none"
+            sameSite: "none"   // Allows the cookie to be sent in cross-origin fetch() 
+        });
         res.json({userData: payload});
         return
     }catch(e){
@@ -63,7 +68,12 @@ app.post("/signin",async (req,res)=>{//shld do ->check + jwt
             if(passwordMatch){
                 const payload = { id: userExist.id, name: userExist.name, email: userExist.email };
                 const token = jwt.sign(payload,secret,{ expiresIn: '24h' });;
-                res.cookie("token",token,{ maxAge: 24*60*60*1000 });
+                res.cookie("token",token,{ 
+                    maxAge: 24*60*60*1000,
+                    httpOnly: true,
+                    secure: true,       // Required by browsers when sameSite is "none"
+                    sameSite: "none"   // Allows the cookie to be sent in cross-origin fetch()
+                });
                 res.json({userData: payload});
             }else{
                 res.send("invalid password !");

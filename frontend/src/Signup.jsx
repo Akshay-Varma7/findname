@@ -24,7 +24,7 @@ export default function Signup(){
     }
     const createSubmit = async (e)=>{
         try{
-            await fetch(`${backendURL}/signup`,{
+            const response = await fetch(`${backendURL}/signup`,{
                 method: "POST",
                 headers : { 'Content-Type': 'application/json'},
                 credentials: "include",

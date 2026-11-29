@@ -68,7 +68,7 @@ export default function HabbitPage(){
                     <br />
                 </Fragment>))
             }
-            <input style={inputStyle} type="text" value={link} onChange={linkChange}/>
+            <input placeholder="paste src link in iframe without https:// (as of v1.0.1)" style={inputStyle} type="text" value={link} onChange={linkChange}/>
             <button style={inputStyle} onClick={addLink}>Add Embbed Link</button>
         </div>
           
