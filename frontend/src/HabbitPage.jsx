@@ -2,6 +2,9 @@ import { useMainContext } from "./Context";
 import { useState , useEffect , Fragment } from "react";//for input 
 import { backendURL } from "./backend.jsx";
 import { useParams } from "react-router-dom";
+import { io } from "socket.io-client";
+
+const socket = io(backendURL,{autoConnect:false});//default is true
 
 export default function HabbitPage(){
     const { sharedHabbits , setSharedHabbits } = useMainContext()
@@ -30,7 +33,12 @@ export default function HabbitPage(){
             console.log(e.message);
         }
     }
+    useEffect(()=>{
+        socket.connect();
 
+        //.on message-recieve //emited by backend to this socket->initial msg
+        //return ,why socket.off and disconnect ? -> need for any emmiting 
+    },[]);
     useEffect(()=>{
         async function getSharedHabbits(){
             try{
@@ -53,24 +61,28 @@ export default function HabbitPage(){
         getSharedHabbits();
     }
     ,[habbitId]);
+    //function-> .emit for send msg(as http for db?)
     const inputStyle = { width: "500px", height: "100px" };
     return(
-        <div>
-            {
-                sharedHabbits.map((sh)=>(<Fragment key={sh.id}>
-                    <iframe
-                    title="shared:"
-                    src={`https://${sh.url}`}
-                    height="400"
-                    width="400"
-                    loading="lazy">
-                    </iframe>
-                    <br />
-                </Fragment>))
-            }
-            <input placeholder="paste src link in iframe without https:// (as of v1.0.1)" style={inputStyle} type="text" value={link} onChange={linkChange}/>
-            <button style={inputStyle} onClick={addLink}>Add Embbed Link</button>
-        </div>
-          
+        <Fragment>
+            <div className="justify-self-end">
+                {
+                    sharedHabbits.map((sh)=>(<Fragment key={sh.id}>
+                        <iframe
+                        title="shared:"
+                        src={`https://${sh.url}`}
+                        height="400"
+                        width="400"
+                        loading="lazy">
+                        </iframe>
+                        <br />
+                    </Fragment>))
+                }
+            </div>
+            <div>
+                <input placeholder="paste src link in iframe without https:// (as of v1.0.1)" style={inputStyle} type="text" value={link} onChange={linkChange}/>
+                <button className="bg-green-400" style={inputStyle} onClick={addLink}>Add Embbed Link</button>
+            </div>
+        </Fragment>    
     );
 }

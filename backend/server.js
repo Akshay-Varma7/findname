@@ -1,4 +1,6 @@
 import express from "express";
+import { Server } from "socket.io";
+import { createServer }  from "http";
 import cors from "cors";
 import { db } from "./prisma/db.ts";//if not .ts module not found
 
@@ -6,11 +8,37 @@ import b from "bcrypt";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
 
+const feURL = "https:/localhost:5173";
 const secret = "123";
+
 const app = express();
+const server = createServer(app);//server(createServer(http))-exposed one + io(Server(ws))->socket
+//pass currHttpServer,options
+io = new Server(server,{
+    cors: {
+        origin: feURL
+    }
+});
+
+//on,emit + io,socket,nested such and how outer connection & inner disconnect
+//control reaches here when
+io.on("connection",(socket)=>{//controller & instead of req,res->socket
+    console.log("user connected: ",socket.id);
+    //socket endpoint
+    socket.on("send-message",(msg)=>{
+        console.log("recieved: " , msg);
+        socket.emit("message-received", {
+            text: message
+        });
+    });
+
+    socket.on("disconnect",()=>{
+        console.log("user disconnected: ",socket.id);
+    })
+})
 
 app.use(cors({
-    origin: "https://dreams-gonna-vancouver-verbal.trycloudflare.com",//matching res->origin which was this 
+    origin: feURL,//matching res->origin which was this 
     credentials: true //allows cookies/session headers
 }));//defn which runs
 app.use(express.json());
@@ -23,12 +51,12 @@ function authMW(req,res,next){
     try{
         const { token } = req.cookies;
         if(!token){
-            return res.json({message: "UnAuthorized"});
+            return res.status(401).json({message: "UnAuthorized"});
         }
         payload = jwt.verify(token,secret);//yes(in req.decoded) or no
     }catch(e){
         //e.message->jwt malformed
-        return res.json({message: "invalid token"});
+        return res.status(401).json({message: "invalid token"});
     }
     req.decoded = payload;//change 
     next();
@@ -76,10 +104,10 @@ app.post("/signin",async (req,res)=>{//shld do ->check + jwt
                 });
                 res.json({userData: payload});
             }else{
-                res.send("invalid password !");
+                res.status(401).json("invalid password !");
             }
         }else{
-            res.send("user not found! signup");
+            res.status(401).json("user not found! signup");
         }
     }catch(e){
         console.log(e.message);
@@ -141,5 +169,6 @@ app.get("/sharedhabbits/:habbitId",async (req,res)=>{
     }catch(e){
         console.log(e.message);
     }
+    
 })
-app.listen(8000, "0.0.0.0");//binding necessary if hosting -> function?
+server.listen(8000, "0.0.0.0");//binding necessary if hosting -> function?      

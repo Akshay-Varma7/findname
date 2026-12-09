@@ -24,12 +24,12 @@ function App() {
           //no headers manually -> as no content no need Content-Type
         })
         if(!response.ok){//no token + wrong token -> 400
-          setUser(null);
-          navigate("/signin");
+          setUser(null);//-> and not signin/signup then auto to here (if yes then already here)
+          // navigate("/signin");
         }else{
           const { userData } = await response.json();
           setUser(userData);
-          navigate("/");
+          navigate("/");//to go - otherwise on curr url not coming
         }
       }catch(e){
         console.log(e.message);

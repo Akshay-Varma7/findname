@@ -54,25 +54,25 @@ export default function HabbitLayout(){
     },[]);//as one no []
         console.log("WHAT IS HABBITS RIGHT NOW? ->", habbits, typeof habbits)
     return(
-        <div>  
-            <aside>
+        <div className="flex h-screen overflow-hidden">  
+            <aside className="w-64 flex flex-col  bg-amber-300">
                 <div>
-                    <input type="text" value={newHabbit} onChange={createInputChange}/>
-                    <button onClick={createSubmit}>Start Habbit</button>
+                    <input className="w-full h-5 m-2" type="text" value={newHabbit} onChange={createInputChange}/>
+                    <button className="w-full h-10 p-2 m-2 bg-amber-500 outline" onClick={createSubmit}>Start Habbit</button>
                 </div>
-                <nav>
+                <hr />
+                <nav className="overflow-y-auto">
                     {
                         habbits.map((h)=>(<Fragment key={h.id}>
-                            <NavLink to={`/${h.id}`} onClick={()=>setCurrHabbit(h.id)}>
+                            <NavLink className=" border-black" to={`/${h.id}`} onClick={()=>setCurrHabbit(h.id)}>
                                 {h.name}
                             </NavLink>
                             <br />
                         </Fragment>))
                     }
-                    <hr />
                 </nav>
             </aside>
-            <main>
+            <main className="flex-1 overflow-y-auto bg-amber-300">
                 <Outlet/>
             </main>
             {/* that page page and here not ul/li */}
