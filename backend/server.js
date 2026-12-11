@@ -8,13 +8,13 @@ import b from "bcrypt";
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser";
 
-const feURL = "https:/localhost:5173";
+const feURL = "http://localhost:5173";
 const secret = "123";
 
 const app = express();
 const server = createServer(app);//server(createServer(http))-exposed one + io(Server(ws))->socket
 //pass currHttpServer,options
-io = new Server(server,{
+const io = new Server(server,{
     cors: {
         origin: feURL
     }
@@ -26,9 +26,9 @@ io.on("connection",(socket)=>{//controller & instead of req,res->socket
     console.log("user connected: ",socket.id);
     //socket endpoint
     socket.on("send-message",(msg)=>{
-        console.log("recieved: " , msg);
+        console.log("received: " , msg);
         socket.emit("message-received", {
-            text: message
+            text: msg
         });
     });
 

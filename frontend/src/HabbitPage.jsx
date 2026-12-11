@@ -9,6 +9,7 @@ const socket = io(backendURL,{autoConnect:false});//default is true
 export default function HabbitPage(){
     const { sharedHabbits , setSharedHabbits } = useMainContext()
     const { habbitId } = useParams();
+    const [temp,setTemp] = useState("");
 
     const [link , setLink] = useState("");
     const linkChange = (e)=>{
@@ -34,10 +35,20 @@ export default function HabbitPage(){
         }
     }
     useEffect(()=>{
-        socket.connect();
+        socket.connect();//auto itseems
 
         //.on message-recieve //emited by backend to this socket->initial msg
-        //return ,why socket.off and disconnect ? -> need for any emmiting 
+        socket.connect();
+        //return func def?,why socket.off and disconnect ? -> need for any emmiting
+        socket.on("message-received",(data)=>{
+            setTemp(data.text);
+            console.log("shld keep in state",data);
+        }) 
+
+        return ()=>{
+            socket.off("message-received");//removes event listener that is *on*
+            socket.disconnect();//auto itseems
+        }
     },[]);
     useEffect(()=>{
         async function getSharedHabbits(){
@@ -62,9 +73,16 @@ export default function HabbitPage(){
     }
     ,[habbitId]);
     //function-> .emit for send msg(as http for db?)
+    const sendHabbitMsg = ()=>{
+        socket.emit("send-message","Hello from the frontend!");
+    }
     const inputStyle = { width: "500px", height: "100px" };
     return(
         <Fragment>
+            <div className="fixed up-0">
+                <button onClick={sendHabbitMsg}>Send Message</button>
+                <p>{temp}</p>
+            </div>
             <div className="justify-self-end">
                 {
                     sharedHabbits.map((sh)=>(<Fragment key={sh.id}>
@@ -79,9 +97,9 @@ export default function HabbitPage(){
                     </Fragment>))
                 }
             </div>
-            <div>
-                <input placeholder="paste src link in iframe without https:// (as of v1.0.1)" style={inputStyle} type="text" value={link} onChange={linkChange}/>
-                <button className="bg-green-400" style={inputStyle} onClick={addLink}>Add Embbed Link</button>
+            <div className="fixed bottom-0 right-0">
+                <input className="bg-green-500" placeholder="paste src link in iframe without https:// (as of v1.0.1)" style={inputStyle} type="text" value={link} onChange={linkChange}/>
+                <button className="bg-green-800" style={inputStyle} onClick={addLink}>Add Embbed Link</button>
             </div>
         </Fragment>    
     );

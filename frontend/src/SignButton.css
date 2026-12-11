@@ -1,0 +1,18 @@
+.sign-button {/*dont keep height-it will be auto-fit to the content*/
+    padding: 10px;
+
+    background: tomato;
+    color: #fff;
+    font-size: 20px;
+
+    border: none;
+    border-radius: 12px;
+
+    box-shadow: 0 6px 2px darkred;
+    
+    cursor: pointer;
+}
+.sign-button:active {/*event handler for button click - interms of style*/
+    box-shadow: none;/*order matters-*/
+    transform: translateY(6px);/*transform for transitions*/
+}

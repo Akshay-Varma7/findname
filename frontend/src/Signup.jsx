@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { backendURL } from "./backend.jsx";
 import { useMainContext } from "./Context.jsx";
+import SignButton from "./SignButton.jsx";
 
 //if no default need {} for import 
 export default function Signup(){
@@ -39,7 +40,7 @@ export default function Signup(){
             console.log(e.message);
         }
     }
-    const buttonStyle = { width: '200px', height: '50px', padding: '10px 20px' }
+   
     return(
         <div>
             <h1>SignUp:</h1>
@@ -53,7 +54,7 @@ export default function Signup(){
             <label htmlFor="password">password:</label>
             <input type="text" value={password} placeholder="enter here" id="password" onChange={passwordInputChange}/>
             <br />
-            <button style={buttonStyle} onClick={createSubmit}>Sign Up!</button>
+            <SignButton textProp="Sign Up!" onClickProp={createSubmit} />
             <hr />
             <button onClick={()=>navigate("/signin")}>Already have an account!</button>
         </div>

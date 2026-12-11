@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { backendURL } from "./backend.jsx";
 import { useMainContext } from "./Context.jsx";
+import SignButton from "./SignButton.jsx";
 
 export default function Signin(){
     const navigate = useNavigate();
@@ -32,7 +33,6 @@ export default function Signin(){
             console.log(e.message);
         }
     }
-    const buttonStyle = { width: '200px', height: '50px', padding: '10px 20px' }
     return(
         <div>
             <h1>SignIn:</h1>
@@ -43,7 +43,7 @@ export default function Signin(){
             <label htmlFor="password">password:</label>
             <input type="text" value={password} placeholder="enter here" id="password" onChange={passwordInputChange}/>
             <br/>
-            <button style={buttonStyle} onClick={createSubmit}>Sign In!</button>
+            <SignButton textProp="Sign In!" onClickProp={createSubmit} />
             <hr />
             <button onClick={()=>navigate("/signup")}>Create an account</button>
         </div>
