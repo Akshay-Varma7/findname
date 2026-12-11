@@ -36,7 +36,6 @@ io.on("connection",(socket)=>{//controller & instead of req,res->socket
         console.log("user disconnected: ",socket.id);
     })
 })
-
 app.use(cors({
     origin: feURL,//matching res->origin which was this 
     credentials: true //allows cookies/session headers
@@ -122,20 +121,29 @@ app.get("/me",(req,res)=>{
 })
 app.post("/habbit",async (req,res)=>{
     try{
-        const { name } = req.body;//need req {name: }
+        const { name,friend_id } = req.body;//need req {name: }
         console.log(name);
-        const data = await db.orm.public.Habbit.create({
-            name : name
+        const data1 = await db.orm.public.Habbit.create({
+            name : name,
+            creater_id : req.decoded.id
         });
-        res.json(data);
+        const data2 = await db.orm.public.HabbitMember.createAll([
+            { habbit_id : data1.id, user_id : req.decoded.id },
+            { habbit_id : data1.id, user_id : friend_id }
+        ]);
+        res.json(data2);
         return
     }catch(e){
         console.log(e.message);//not .getMessage()
     }
 });
-app.get("/habbits",async (req,res)=>{
+app.get("/habbits",async (req,res)=>{//in which he is a member
     try{
-        const data = await db.orm.public.Habbit.all();
+        //as need which he hasnt created too.
+        const memberships = await db.orm.public.HabbitMember.where({
+            user_id: req.decoded.id
+        }).include("habbit").all();//populating habbit data instead of habbit_id
+        const data = memberships.map(membership => membership.habbit);
         res.json(data);
         return
     }catch(e){
@@ -143,9 +151,20 @@ app.get("/habbits",async (req,res)=>{
     }
 });
 
+//anything inside sharedhabbits needs membership check before get/post 
 app.post("/sharedhabbits",async (req,res)=>{
     try{
         const { url , userId , habbitId } = req.body;//if param typecast id to Number()
+        //here habbitId is from body
+        const check = await db.orm.public.HabbitMember.where({
+            habbit_id: habbitId,
+            user_id: req.decoded.id
+        }).first();
+        if(!check){
+            res.status(401).json("you are not a member of this habbit!");
+            return
+        }
+        //
         const data = await db.orm.public.SharedHabbit.create({
             url: url,
             user_id: userId,
@@ -160,6 +179,16 @@ app.post("/sharedhabbits",async (req,res)=>{
 app.get("/sharedhabbits/:habbitId",async (req,res)=>{
     try{
         const { habbitId } = req.params;
+        //here habbitId is from param
+        const check = await db.orm.public.HabbitMember.where({
+            habbit_id: habbitId,
+            user_id: req.decoded.id
+        }).first();
+        if(!check){
+            res.status(401).json("you are not a member of this habbit!");
+            return
+        }
+        //
         const data = await db.orm.public.SharedHabbit.where({
             habbit_id: habbitId
         }).all();

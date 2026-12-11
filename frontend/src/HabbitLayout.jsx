@@ -7,9 +7,22 @@ export default function HabbitLayout(){
     const { habbits , setHabbits , setCurrHabbit } = useMainContext();
     //local state->see are currHabbit and habbit intended for same purpose if so delete habbit
     const [newHabbit,setNewHabbit] = useState("");
+    const [modalOpen,setModalOpen] = useState(false);
+    const [friendId,setFriendId] = useState("");
 
     const createInputChange = (e)=>{
         setNewHabbit(e.target.value);//target is input(that trigered this event)
+    }
+    const friendIdChange = (e)=>{
+        setFriendId(e.target.value);
+    }
+    const openModal = ()=>{
+        setModalOpen(true);
+    }
+    const cancelModal = ()=>{
+        setNewHabbit("");
+        setFriendId("");
+        setModalOpen(false);
     }
     const createSubmit = async ()=>{ //add spinners + later some pop up to fill
         try{
@@ -17,13 +30,19 @@ export default function HabbitLayout(){
                 method: "POST",
                 headers : { 'Content-Type': 'application/json'},
                 credentials: "include",
-                body : JSON.stringify({ 'name' : newHabbit })//if not address key
+                body : JSON.stringify({ 
+                    'name' : newHabbit ,
+                    'friend_id' : friendId,
+                    //in be req has my id
+                })//if not address key
             });
             if(!response.ok){
                 new Error("what is the error?");
             }
 
             setNewHabbit("");
+            setFriendId("");
+            setModalOpen(false);
             const fResponse = await response.json();//from bytes?
             setHabbits([...habbits,fResponse]);
             console.log(fResponse);//need that 
@@ -31,7 +50,7 @@ export default function HabbitLayout(){
             console.log(e.message);
         }
     }
-
+    
     useEffect(()=>{
         async function getHabbits(){
             try{
@@ -57,8 +76,16 @@ export default function HabbitLayout(){
         <div className="flex h-screen overflow-hidden">  
             <aside className="w-64 flex flex-col  bg-amber-300">
                 <div>
-                    <input className="w-full h-5 m-2" type="text" value={newHabbit} onChange={createInputChange}/>
-                    <button className="w-full h-10 p-2 m-2 bg-amber-500 outline" onClick={createSubmit}>Start Habbit</button>
+                    
+                    <button className="w-full h-10 p-2 m-2 bg-amber-500 outline" onClick={openModal}>Start Habbit</button>
+                    {modalOpen && (
+                        <div>
+                            <input placeholder="enter name" className="w-full h-5 m-2" type="text" value={newHabbit} onChange={createInputChange}/>
+                            <input placeholder="enter friend id" className="w-full h-5 m-2" type="text" value={friendId} onChange={friendIdChange}/>
+                            <button onClick={createSubmit}>Create Habbit</button>
+                            <button onClick={cancelModal}>Cancel</button>
+                        </div>
+                    )}
                 </div>
                 <hr />
                 <nav className="overflow-y-auto">

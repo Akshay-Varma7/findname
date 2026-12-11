@@ -6,14 +6,32 @@ model User {
     password String
 
     //backrelation
+    CreatedHabbits Habbit[]
     SharedHabbits SharedHabbit[]
+    HabbitMembers HabbitMember[]
 }
 
-model Habbit {
+model Habbit {//create1
     id Int @id @default(autoincrement())
     name String
 
+    creater_id Int
+    createdBy User @relation(fields: [creater_id] ,references: [id])
+
     SharedHabbits SharedHabbit[]
+    HabbitMembers HabbitMember[]//create2->diff modal
+}
+
+model HabbitMember {
+    habbit_id Int
+    habbit Habbit @relation(fields: [habbit_id],references:[id])
+
+    user_id Int
+    user User @relation(fields: [user_id],references: [id])
+
+    joined_at DateTime @default(now())
+
+    @@id([habbit_id, user_id])//@@ entire block -> @ field
 }
 
 model SharedHabbit {

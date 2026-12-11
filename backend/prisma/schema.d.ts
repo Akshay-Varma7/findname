@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3c40770dc17edff8c8504e74c499c157d1cdacda8250a8941dd958eda2ecf9a4'>;
+  StorageHashBase<'e4f9661da932b44a79885be9baa5a25ab6ba6990c0451adda372e67866234f4e'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -309,10 +309,21 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Habbit = {
+    creater_id: FieldOutputTypes['public']['Habbit']['creater_id'];
     id: FieldOutputTypes['public']['Habbit']['id'];
     name: FieldOutputTypes['public']['Habbit']['name'];
+    HabbitMembers: public_HabbitMember[];
     SharedHabbits: public_SharedHabbit[];
-    readonly [RelationKeys]?: 'SharedHabbits';
+    createdBy: public_User;
+    readonly [RelationKeys]?: 'HabbitMembers' | 'SharedHabbits' | 'createdBy';
+  };
+  export type public_HabbitMember = {
+    habbit_id: FieldOutputTypes['public']['HabbitMember']['habbit_id'];
+    joined_at: FieldOutputTypes['public']['HabbitMember']['joined_at'];
+    user_id: FieldOutputTypes['public']['HabbitMember']['user_id'];
+    habbit: public_Habbit;
+    user: public_User;
+    readonly [RelationKeys]?: 'habbit' | 'user';
   };
   export type public_SharedHabbit = {
     create_at: FieldOutputTypes['public']['SharedHabbit']['create_at'];
@@ -329,14 +340,17 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
     password: FieldOutputTypes['public']['User']['password'];
+    CreatedHabbits: public_Habbit[];
+    HabbitMembers: public_HabbitMember[];
     SharedHabbits: public_SharedHabbit[];
-    readonly [RelationKeys]?: 'SharedHabbits';
+    readonly [RelationKeys]?: 'CreatedHabbits' | 'HabbitMembers' | 'SharedHabbits';
   };
 }
 
 export declare const models: {
   public: {
     Habbit: Models.public_Habbit;
+    HabbitMember: Models.public_HabbitMember;
     SharedHabbit: Models.public_SharedHabbit;
     User: Models.public_User;
   };
@@ -362,6 +376,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly Habbit: {
               columns: {
+                readonly creater_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -381,8 +401,94 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Habbit_creater_id_idx_75873b49';
+                  readonly prefix: 'Habbit_creater_id_idx';
+                  readonly columns: readonly ['creater_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Habbit';
+                    readonly columns: readonly ['creater_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly HabbitMember: {
+              columns: {
+                readonly habbit_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly joined_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['habbit_id', 'user_id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'HabbitMember_habbit_id_idx_05f1169b';
+                  readonly prefix: 'HabbitMember_habbit_id_idx';
+                  readonly columns: readonly ['habbit_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'HabbitMember_user_id_idx_6c952402';
+                  readonly prefix: 'HabbitMember_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'HabbitMember';
+                    readonly columns: readonly ['habbit_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Habbit';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'HabbitMember';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly SharedHabbit: {
               columns: {
@@ -514,6 +620,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly Habbit: { readonly namespace: 'public' & NamespaceId; readonly model: 'Habbit' };
+    readonly HabbitMember: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'HabbitMember';
+    };
     readonly SharedHabbit: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'SharedHabbit';
@@ -526,6 +636,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Habbit: {
             readonly fields: {
+              readonly creater_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -536,6 +650,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly HabbitMembers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'HabbitMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['habbit_id'];
+                };
+              };
               readonly SharedHabbits: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -547,13 +672,75 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['habbit_id'];
                 };
               };
+              readonly createdBy: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['creater_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Habbit';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly creater_id: { readonly column: 'creater_id' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
+              };
+            };
+          };
+          readonly HabbitMember: {
+            readonly fields: {
+              readonly habbit_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly joined_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly user_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly habbit: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Habbit';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['habbit_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['user_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'HabbitMember';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly habbit_id: { readonly column: 'habbit_id' };
+                readonly joined_at: { readonly column: 'joined_at' };
+                readonly user_id: { readonly column: 'user_id' };
               };
             };
           };
@@ -639,6 +826,28 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly CreatedHabbits: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Habbit';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['creater_id'];
+                };
+              };
+              readonly HabbitMembers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'HabbitMember';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['user_id'];
+                };
+              };
               readonly SharedHabbits: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;

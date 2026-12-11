@@ -8,6 +8,10 @@
       "model": "Habbit",
       "namespace": "public"
     },
+    "HabbitMember": {
+      "model": "HabbitMember",
+      "namespace": "public"
+    },
     "SharedHabbit": {
       "model": "SharedHabbit",
       "namespace": "public"
@@ -23,6 +27,13 @@
         "models": {
           "Habbit": {
             "fields": {
+              "creater_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -39,6 +50,21 @@
               }
             },
             "relations": {
+              "HabbitMembers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "habbit_id"
+                  ]
+                },
+                "to": {
+                  "model": "HabbitMember",
+                  "namespace": "public"
+                }
+              },
               "SharedHabbits": {
                 "cardinality": "1:N",
                 "on": {
@@ -53,10 +79,29 @@
                   "model": "SharedHabbit",
                   "namespace": "public"
                 }
+              },
+              "createdBy": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "creater_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
+                "creater_id": {
+                  "column": "creater_id"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -66,6 +111,83 @@
               },
               "namespaceId": "public",
               "table": "Habbit"
+            }
+          },
+          "HabbitMember": {
+            "fields": {
+              "habbit_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "joined_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "user_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "habbit": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "habbit_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Habbit",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "user_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "habbit_id": {
+                  "column": "habbit_id"
+                },
+                "joined_at": {
+                  "column": "joined_at"
+                },
+                "user_id": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "HabbitMember"
             }
           },
           "SharedHabbit": {
@@ -197,6 +319,36 @@
               }
             },
             "relations": {
+              "CreatedHabbits": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "creater_id"
+                  ]
+                },
+                "to": {
+                  "model": "Habbit",
+                  "namespace": "public"
+                }
+              },
+              "HabbitMembers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "user_id"
+                  ]
+                },
+                "to": {
+                  "model": "HabbitMember",
+                  "namespace": "public"
+                }
+              },
               "SharedHabbits": {
                 "cardinality": "1:N",
                 "on": {
@@ -243,6 +395,11 @@
           "table": {
             "Habbit": {
               "columns": {
+                "creater_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -258,11 +415,131 @@
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Habbit_creater_id_idx_75873b49"
+                  },
+                  "source": {
+                    "columns": [
+                      "creater_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Habbit"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "creater_id"
+                  ],
+                  "name": "Habbit_creater_id_idx_75873b49",
+                  "prefix": "Habbit_creater_id_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
+                ]
+              },
+              "uniques": []
+            },
+            "HabbitMember": {
+              "columns": {
+                "habbit_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "joined_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "user_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "HabbitMember_habbit_id_idx_05f1169b"
+                  },
+                  "source": {
+                    "columns": [
+                      "habbit_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HabbitMember"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Habbit"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "HabbitMember_user_id_idx_6c952402"
+                  },
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "HabbitMember"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "habbit_id"
+                  ],
+                  "name": "HabbitMember_habbit_id_idx_05f1169b",
+                  "prefix": "HabbitMember_habbit_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "HabbitMember_user_id_idx_6c952402",
+                  "prefix": "HabbitMember_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "habbit_id",
+                  "user_id"
                 ]
               },
               "uniques": []
@@ -419,7 +696,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "3c40770dc17edff8c8504e74c499c157d1cdacda8250a8941dd958eda2ecf9a4"
+    "storageHash": "e4f9661da932b44a79885be9baa5a25ab6ba6990c0451adda372e67866234f4e"
   },
   "capabilities": {
     "postgres": {
