@@ -16,21 +16,53 @@ const server = createServer(app);//server(createServer(http))-exposed one + io(S
 //pass currHttpServer,options
 const io = new Server(server,{
     cors: {
-        origin: feURL
+        origin: feURL,
+        credentials: true
     }
 });
 
-//on,emit + io,socket,nested such and how outer connection & inner disconnect
-//control reaches here when
-io.on("connection",(socket)=>{//controller & instead of req,res->socket
-    console.log("user connected: ",socket.id);
-    //socket endpoint
-    socket.on("send-message",(msg)=>{
-        console.log("received: " , msg);
-        socket.emit("message-received", {
-            text: msg
+//Number() for data in socket // socket.data.user
+
+//.include(relation) and .select(field)
+io.use((socket,next)=>{//socket.request -> http req || socket.request.headers.cookie
+    //socket and next used in callback as closures
+    try{
+        const parser = cookieParser();
+        //callback after req has been parsed
+        parser(socket.request,{},(err)=>{//takes req,res,next or parse(socket.request.headers.cookie) -> after install cookie import {parse}
+            //if successfull calls as next() or if not next(error)-cokie parsing error
+            if(err){
+                return next(err);
+            }
+            const token = socket.request.cookies?.token;
+            if(!token){
+                return next(new Error("Authentication required"));
+            }
+            const payload = jwt.verify(token,secret);//if wrong token throws error
+            socket.data.user = payload;
+            next();
         });
-    });
+    }catch(e){
+        next(e.message);
+    }
+});
+//why handlers inside this vs out (is this default to search for?)
+io.on("connection",async (socket)=>{//controller & instead of req,res->socket
+    //JOINING-2
+    //1st personal room
+    //socket.id-diff from userId or any roomId
+    const userId = socket.data.user.id;
+    socket.join(`user:${userId}`);
+    console.log(`User ${userId} connected`);
+
+    //2nd habbit room-all habbit this user belongs too
+    const memberships = await db.orm.public.HabbitMember.where({
+        user_id: userId
+    }).select("habbit_id").all();
+    for(const membership of memberships){
+        socket.join(`habbit:${membership.habbit_id}`);
+    }
+    console.log(`User ${userId} joined ${memberships.length} habbit rooms`);
 
     socket.on("disconnect",()=>{
         console.log("user disconnected: ",socket.id);
@@ -170,7 +202,11 @@ app.post("/sharedhabbits",async (req,res)=>{
             user_id: userId,
             habbit_id: habbitId//if not then m2: (h)=>h.connect({unq identifier})
         });
-        res.json(data);
+
+        //broadcast-including him(otherwise send data and handle in frontend)
+        io.to(`habbit${habbitId}`).emit("message-received",data);//doesnt work here: socket.broadcast.to(`habbit${habbitId}`).emit("message-received",message)
+
+        res.json({message: "Link added successfully"});
         return
     }catch(e){
         console.log(e.message);//not .getMessage()
@@ -199,5 +235,8 @@ app.get("/sharedhabbits/:habbitId",async (req,res)=>{
         console.log(e.message);
     }
     
+})
+app.use((err,req,res,next)=>{//error mw for express
+    res.status(500).json(err.message);
 })
 server.listen(8000, "0.0.0.0");//binding necessary if hosting -> function?      

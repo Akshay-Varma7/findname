@@ -4,12 +4,12 @@ import { backendURL } from "./backend.jsx";
 import { useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 
-const socket = io(backendURL,{autoConnect:false});//default is true
-
 export default function HabbitPage(){
+    //the one reaching be
+    const socket = io(backendURL,{autoConnect:false,withCredentials:true});//need manual connect
+
     const { sharedHabbits , setSharedHabbits } = useMainContext()
     const { habbitId } = useParams();
-    const [temp,setTemp] = useState("");
 
     const [link , setLink] = useState("");
     const linkChange = (e)=>{
@@ -18,7 +18,7 @@ export default function HabbitPage(){
     const addLink = async ()=>{
         try{
             console.log(link);
-            const response = await fetch(`${backendURL}/sharedhabbits`,{
+            const response = await fetch(`${backendURL}/sharedhabbits`,{//also does broadcasting
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",
@@ -28,28 +28,24 @@ export default function HabbitPage(){
                 throw new Error("what is the error?");
             }
             const fresponse = await response.json();
-            setLink("");
-            setSharedHabbits([...sharedHabbits,fresponse]);
+            console.log(fresponse);
+            setLink("");//as message-received handles no need setSharedHabbits here
         }catch(e){
             console.log(e.message);
         }
     }
     useEffect(()=>{
-        socket.connect();//auto itseems
+        socket.connect();//auto itseems, //can keep "message-error" event listener if needed
 
-        //.on message-recieve //emited by backend to this socket->initial msg
-        socket.connect();
-        //return func def?,why socket.off and disconnect ? -> need for any emmiting
-        socket.on("message-received",(data)=>{
-            setTemp(data.text);
-            console.log("shld keep in state",data);
+        socket.on("message-received",(data)=>{//from other people (or) his after save
+            setSharedHabbits([...sharedHabbits,data]);
         }) 
 
-        return ()=>{
+        return ()=>{//defn ran after this before any rerun or off
             socket.off("message-received");//removes event listener that is *on*
             socket.disconnect();//auto itseems
         }
-    },[]);
+    },[]);//re-render might or not ??
     useEffect(()=>{
         async function getSharedHabbits(){
             try{
@@ -73,16 +69,9 @@ export default function HabbitPage(){
     }
     ,[habbitId]);
     //function-> .emit for send msg(as http for db?)
-    const sendHabbitMsg = ()=>{
-        socket.emit("send-message","Hello from the frontend!");
-    }
     const inputStyle = { width: "500px", height: "100px" };
     return(
         <Fragment>
-            <div className="fixed up-0">
-                <button onClick={sendHabbitMsg}>Send Message</button>
-                <p>{temp}</p>
-            </div>
             <div className="justify-self-end">
                 {
                     sharedHabbits.map((sh)=>(<Fragment key={sh.id}>
