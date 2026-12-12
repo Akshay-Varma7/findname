@@ -186,11 +186,12 @@ app.get("/habbits",async (req,res)=>{//in which he is a member
 //anything inside sharedhabbits needs membership check before get/post 
 app.post("/sharedhabbits",async (req,res)=>{
     try{
-        const { url , userId , habbitId } = req.body;//if param typecast id to Number()
+        const { url , habbitId } = req.body;//if param typecast id to Number()
+        const userId = req.decoded.id;//dont trust sender on whose is this msg
         //here habbitId is from body
         const check = await db.orm.public.HabbitMember.where({
             habbit_id: habbitId,
-            user_id: req.decoded.id
+            user_id: userId
         }).first();
         if(!check){
             res.status(401).json("you are not a member of this habbit!");
@@ -204,7 +205,7 @@ app.post("/sharedhabbits",async (req,res)=>{
         });
 
         //broadcast-including him(otherwise send data and handle in frontend)
-        io.to(`habbit${habbitId}`).emit("message-received",data);//doesnt work here: socket.broadcast.to(`habbit${habbitId}`).emit("message-received",message)
+        io.to(`habbit:${habbitId}`).emit("message-received",data);//doesnt work here: socket.broadcast.to(`habbit${habbitId}`).emit("message-received",message)
 
         res.json({message: "Link added successfully"});
         return

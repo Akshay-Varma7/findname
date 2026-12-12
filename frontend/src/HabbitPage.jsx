@@ -4,9 +4,11 @@ import { backendURL } from "./backend.jsx";
 import { useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 
+//keep here to avoid re-creation on every render
+const socket = io(backendURL,{autoConnect:false,withCredentials:true});//need manual connect
+
 export default function HabbitPage(){
     //the one reaching be
-    const socket = io(backendURL,{autoConnect:false,withCredentials:true});//need manual connect
 
     const { sharedHabbits , setSharedHabbits } = useMainContext()
     const { habbitId } = useParams();
@@ -22,7 +24,7 @@ export default function HabbitPage(){
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",
-                body: JSON.stringify({ url:link, userId:1, habbitId:habbitId })
+                body: JSON.stringify({ url:link, habbitId:habbitId })
             });//which is inserted->full
             if(!response.ok){
                 throw new Error("what is the error?");
@@ -38,7 +40,7 @@ export default function HabbitPage(){
         socket.connect();//auto itseems, //can keep "message-error" event listener if needed
 
         socket.on("message-received",(data)=>{//from other people (or) his after save
-            setSharedHabbits([...sharedHabbits,data]);
+            setSharedHabbits(prev=>[...prev,data]);
         }) 
 
         return ()=>{//defn ran after this before any rerun or off
